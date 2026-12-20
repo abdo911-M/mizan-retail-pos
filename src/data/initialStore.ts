@@ -1,0 +1,402 @@
+import {
+  AuditEntry,
+  CashShift,
+  Category,
+  Customer,
+  ExpenseRecord,
+  Product,
+  PurchaseRecord,
+  RolePermissionConfig,
+  SaleRecord,
+  StockMovement,
+  StoreSettings,
+  Supplier,
+  Warehouse,
+} from '../types/pos';
+import { computeSimpleHash, generateZatcaTlvBase64 } from '../utils/zatca';
+
+export const INITIAL_SETTINGS: StoreSettings = {
+  appNameAr: 'نظام ميزان لنقاط البيع',
+  appNameEn: 'Mizan Retail POS',
+  storeNameAr: 'أسواق الميزان الحديثة للتجارة',
+  storeNameEn: 'Al-Mizan Modern Trading Co.',
+  vatNumber: '310482951700003',
+  crNumber: '1010648291',
+  businessType: 'retail',
+  language: 'ar',
+  theme: 'light',
+  accentColor: '#0F766E',
+  vatRate: 0.15,
+  taxInclusiveDefault: true,
+  showHijriDate: true,
+  receiptFooterAr: 'شكراً لزيارتكم — تطبق سياسة الاستبدال خلال ١٤ يوماً مع أصل الفاتورة',
+  receiptFooterEn: 'Thank you for shopping with us — Exchange within 14 days with original receipt',
+  allowNegativeStock: false,
+};
+
+export const INITIAL_CATEGORIES: Category[] = [
+  { id: 'cat-1', nameAr: 'المشروبات والقهوة', nameEn: 'Beverages & Coffee' },
+  { id: 'cat-2', nameAr: 'الأغذية والتموين', nameEn: 'Groceries & Pantry' },
+  { id: 'cat-3', nameAr: 'الإلكترونيات والملحقات', nameEn: 'Electronics & Accessories' },
+  { id: 'cat-4', nameAr: 'الملابس والأزياء', nameEn: 'Apparel & Fashion' },
+];
+
+export const INITIAL_WAREHOUSES: Warehouse[] = [
+  { id: 'wh-1', code: 'RUH-MAIN', nameAr: 'المستودع الرئيسي - الرياض', nameEn: 'Main Warehouse - Riyadh' },
+  { id: 'wh-2', code: 'JED-BR1', nameAr: 'مستودع فرع جدة', nameEn: 'Jeddah Branch Warehouse' },
+];
+
+export const INITIAL_PRODUCTS: Product[] = [
+  {
+    id: 'prd-1',
+    sku: 'COF-1001',
+    barcode: '6281001001012',
+    categoryId: 'cat-1',
+    nameAr: 'قهوة عربية مختصة بالهيل (500 جم)',
+    nameEn: 'Specialty Arabic Coffee Cardamom 500g',
+    unit: 'كيس / Bag',
+    purchasePrice: 34.0,
+    sellingPrice: 57.5,
+    wholesalePrice: 48.0,
+    minStockLevel: 10,
+    status: 'active',
+    stockByWarehouse: { 'wh-1': 42, 'wh-2': 18 },
+  },
+  {
+    id: 'prd-2',
+    sku: 'GRO-2004',
+    barcode: '6281001002040',
+    categoryId: 'cat-2',
+    nameAr: 'تمر سكري ملكي فاخر (1 كجم)',
+    nameEn: 'Royal Sukkari Dates 1kg',
+    unit: 'عبوة / Box',
+    purchasePrice: 28.0,
+    sellingPrice: 46.0,
+    wholesalePrice: 39.0,
+    minStockLevel: 12,
+    status: 'active',
+    stockByWarehouse: { 'wh-1': 9, 'wh-2': 14 },
+  },
+  {
+    id: 'prd-3',
+    sku: 'ELC-3011',
+    barcode: '6281001003016',
+    categoryId: 'cat-3',
+    nameAr: 'شاحن جداري سريع USB-C 65W',
+    nameEn: '65W GaN Fast USB-C Wall Charger',
+    unit: 'قطعة / Pcs',
+    purchasePrice: 52.0,
+    sellingPrice: 115.0,
+    wholesalePrice: 92.0,
+    minStockLevel: 8,
+    status: 'active',
+    stockByWarehouse: { 'wh-1': 24, 'wh-2': 6 },
+  },
+  {
+    id: 'prd-4',
+    sku: 'ELC-3025',
+    barcode: '6281001003023',
+    categoryId: 'cat-3',
+    nameAr: 'كابل بيانات مضفر 2 متر',
+    nameEn: 'Braided USB-C Cable 2m',
+    unit: 'قطعة / Pcs',
+    purchasePrice: 14.0,
+    sellingPrice: 34.5,
+    wholesalePrice: 26.0,
+    minStockLevel: 15,
+    status: 'active',
+    stockByWarehouse: { 'wh-1': 60, 'wh-2': 25 },
+  },
+  {
+    id: 'prd-5',
+    sku: 'APP-4008',
+    barcode: '6281001004082',
+    categoryId: 'cat-4',
+    nameAr: 'ثوب قطني فاخر - مقاس 56 أبيض',
+    nameEn: 'Premium Cotton Thobe - Size 56 White',
+    unit: 'قطعة / Pcs',
+    purchasePrice: 95.0,
+    sellingPrice: 184.0,
+    wholesalePrice: 150.0,
+    minStockLevel: 6,
+    status: 'active',
+    variantsLabel: 'المقاس 56 · أبيض',
+    stockByWarehouse: { 'wh-1': 4, 'wh-2': 11 },
+  },
+  {
+    id: 'prd-6',
+    sku: 'GRO-2019',
+    barcode: '6281001002194',
+    categoryId: 'cat-2',
+    nameAr: 'زيت زيتون بكر ممتاز الجوف (500 مل)',
+    nameEn: 'Al-Jouf Extra Virgin Olive Oil 500ml',
+    unit: 'زجاجة / Bottle',
+    purchasePrice: 32.0,
+    sellingPrice: 55.2,
+    wholesalePrice: 46.0,
+    minStockLevel: 10,
+    status: 'active',
+    stockByWarehouse: { 'wh-1': 31, 'wh-2': 12 },
+  },
+];
+
+export const INITIAL_CUSTOMERS: Customer[] = [
+  { id: 'cus-1', code: 'C-001', name: 'عميل نقدي مباشر / Walk-in Customer', phone: '-', balance: 0 },
+  {
+    id: 'cus-2',
+    code: 'C-002',
+    name: 'شركة الرواد للضيافة المحدودة',
+    phone: '0554829102',
+    vatNumber: '310998877600003',
+    balance: 1450.0,
+  },
+];
+
+export const INITIAL_SUPPLIERS: Supplier[] = [
+  {
+    id: 'sup-1',
+    code: 'S-101',
+    name: 'مؤسسة نجد لتوريد الأغذية',
+    phone: '0114829911',
+    vatNumber: '300445566700003',
+    balance: 3200.0,
+  },
+  {
+    id: 'sup-2',
+    code: 'S-102',
+    name: 'تقنية المستقبل للإلكترونيات',
+    phone: '0112948810',
+    vatNumber: '301122334400003',
+    balance: 0,
+  },
+];
+
+const genesisPih = computeSimpleHash('0');
+const seedTs1 = '2026-12-14T08:15:00Z';
+const seedQr1 = generateZatcaTlvBase64({
+  sellerName: INITIAL_SETTINGS.storeNameAr,
+  vatNumber: INITIAL_SETTINGS.vatNumber,
+  timestampIso: seedTs1,
+  invoiceTotal: 230.0,
+  vatTotal: 30.0,
+});
+
+const seedTs2 = '2026-12-14T09:05:00Z';
+const seedQr2 = generateZatcaTlvBase64({
+  sellerName: INITIAL_SETTINGS.storeNameAr,
+  vatNumber: INITIAL_SETTINGS.vatNumber,
+  timestampIso: seedTs2,
+  invoiceTotal: 149.5,
+  vatTotal: 19.5,
+});
+
+export const INITIAL_SALES: SaleRecord[] = [
+  {
+    id: 'sale-1',
+    invoiceNumber: 'INV-RUH-000001',
+    sequenceNumber: 1,
+    type: 'TAX_INVOICE',
+    status: 'COMPLETED',
+    warehouseId: 'wh-1',
+    cashierName: 'سارة القحطاني',
+    customerId: 'cus-1',
+    customerName: 'عميل نقدي مباشر',
+    items: [
+      {
+        productId: 'prd-3',
+        nameAr: 'شاحن جداري سريع USB-C 65W',
+        nameEn: '65W GaN Fast USB-C Wall Charger',
+        sku: 'ELC-3011',
+        quantity: 2,
+        unitPrice: 115.0,
+        unitCost: 52.0,
+        discount: 0,
+      },
+    ],
+    subtotalExclVat: 200.0,
+    discountAmount: 0,
+    vatAmount: 30.0,
+    totalInclVat: 230.0,
+    totalCogs: 104.0,
+    grossProfit: 96.0,
+    payments: [{ method: 'MADA', amount: 230.0, tendered: 230.0, change: 0 }],
+    zatcaQrBase64: seedQr1,
+    previousHash: genesisPih,
+    currentHash: computeSimpleHash('INV-RUH-000001' + genesisPih),
+    createdAt: seedTs1,
+  },
+  {
+    id: 'sale-2',
+    invoiceNumber: 'INV-RUH-000002',
+    sequenceNumber: 2,
+    type: 'TAX_INVOICE',
+    status: 'COMPLETED',
+    warehouseId: 'wh-1',
+    cashierName: 'أحمد العتيبي',
+    customerId: 'cus-2',
+    customerName: 'شركة الرواد للضيافة المحدودة',
+    items: [
+      {
+        productId: 'prd-1',
+        nameAr: 'قهوة عربية مختصة بالهيل (500 جم)',
+        nameEn: 'Specialty Arabic Coffee Cardamom 500g',
+        sku: 'COF-1001',
+        quantity: 2,
+        unitPrice: 57.5,
+        unitCost: 34.0,
+        discount: 0,
+      },
+      {
+        productId: 'prd-4',
+        nameAr: 'كابل بيانات مضفر 2 متر',
+        nameEn: 'Braided USB-C Cable 2m',
+        sku: 'ELC-3025',
+        quantity: 1,
+        unitPrice: 34.5,
+        unitCost: 14.0,
+        discount: 0,
+      },
+    ],
+    subtotalExclVat: 130.0,
+    discountAmount: 0,
+    vatAmount: 19.5,
+    totalInclVat: 149.5,
+    totalCogs: 82.0,
+    grossProfit: 48.0,
+    payments: [{ method: 'CASH', amount: 149.5, tendered: 150.0, change: 0.5 }],
+    zatcaQrBase64: seedQr2,
+    previousHash: computeSimpleHash('INV-RUH-000001' + genesisPih),
+    currentHash: computeSimpleHash('INV-RUH-000002'),
+    createdAt: seedTs2,
+  },
+];
+
+export const INITIAL_EXPENSES: ExpenseRecord[] = [
+  {
+    id: 'exp-1',
+    category: 'إيجار ومرافق / Rent & Utilities',
+    description: 'فاتورة كهرباء الفرع الرئيسي - ديسمبر',
+    amount: 420.0,
+    vatAmount: 63.0,
+    paymentMethod: 'BANK',
+    createdAt: '2026-12-12T11:00:00Z',
+  },
+];
+
+export const INITIAL_PURCHASES: PurchaseRecord[] = [
+  {
+    id: 'pur-1',
+    invoiceNumber: 'SUP-2026-881',
+    supplierId: 'sup-1',
+    supplierName: 'مؤسسة نجد لتوريد الأغذية',
+    warehouseId: 'wh-1',
+    items: [{ productId: 'prd-1', productName: 'قهوة عربية مختصة بالهيل (500 جم)', quantity: 20, unitCost: 34.0 }],
+    subtotal: 680.0,
+    vatAmount: 102.0,
+    totalAmount: 782.0,
+    paidAmount: 782.0,
+    status: 'PAID',
+    createdAt: '2026-12-10T10:00:00Z',
+  },
+];
+
+export const INITIAL_MOVEMENTS: StockMovement[] = [
+  {
+    id: 'mov-1',
+    warehouseId: 'wh-1',
+    productId: 'prd-1',
+    productName: 'قهوة عربية مختصة بالهيل (500 جم)',
+    type: 'PURCHASE',
+    delta: 20,
+    note: 'SUP-2026-881',
+    createdAt: '2026-12-10T10:00:00Z',
+    actor: 'مدير النظام',
+  },
+  {
+    id: 'mov-2',
+    warehouseId: 'wh-1',
+    productId: 'prd-3',
+    productName: 'شاحن جداري سريع USB-C 65W',
+    type: 'SALE',
+    delta: -2,
+    note: 'INV-RUH-000001',
+    createdAt: seedTs1,
+    actor: 'سارة القحطاني',
+  },
+];
+
+export const INITIAL_ROLES: RolePermissionConfig[] = [
+  {
+    roleName: 'Owner',
+    roleLabelAr: 'المالك / المدير العام',
+    permissions: [
+      'pos.sell',
+      'pos.discount',
+      'pos.return',
+      'pos.cancel',
+      'products.manage',
+      'inventory.adjust',
+      'purchases.manage',
+      'finance.manage',
+      'reports.view',
+      'users.manage',
+      'settings.manage',
+      'backup.manage',
+      'zatca.manage',
+    ],
+  },
+  {
+    roleName: 'Manager',
+    roleLabelAr: 'مدير الفرع',
+    permissions: [
+      'pos.sell',
+      'pos.discount',
+      'pos.return',
+      'pos.cancel',
+      'products.manage',
+      'inventory.adjust',
+      'purchases.manage',
+      'finance.manage',
+      'reports.view',
+    ],
+  },
+  {
+    roleName: 'Cashier',
+    roleLabelAr: 'أمين الصندوق (الكاشير)',
+    permissions: ['pos.sell'],
+  },
+  {
+    roleName: 'Accountant',
+    roleLabelAr: 'المحاسب المالي',
+    permissions: ['finance.manage', 'reports.view', 'zatca.manage'],
+  },
+];
+
+export const INITIAL_AUDIT_LOG: AuditEntry[] = [
+  {
+    id: 'aud-1',
+    action: 'SALE_COMPLETED',
+    actor: 'سارة القحطاني',
+    entity: 'INV-RUH-000001',
+    details: '230.00 SAR · MADA',
+    createdAt: seedTs1,
+  },
+  {
+    id: 'aud-2',
+    action: 'SALE_COMPLETED',
+    actor: 'أحمد العتيبي',
+    entity: 'INV-RUH-000002',
+    details: '149.50 SAR · CASH',
+    createdAt: seedTs2,
+  },
+];
+
+export const INITIAL_SHIFT: CashShift = {
+  isOpen: true,
+  openedAt: '2026-12-14T08:00:00Z',
+  openingBalance: 500.0,
+  cashSalesTotal: 149.5,
+  cashRefundsTotal: 0,
+  deposits: 0,
+  withdrawals: 0,
+};

@@ -1,0 +1,6 @@
+{
+  "name": "Mizan Retail POS — نظام ميزان لإدارة المبيعات ونقاط البيع",
+  "description": "Commercial Saudi Retail Management & POS System with ZATCA Phase 1/2 TLV QR & UBL e-invoicing, multi-branch inventory, COGS financial ledger, RBAC security, and full Python/PySide6 desktop source suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

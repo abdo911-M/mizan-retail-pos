@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mizan-retail-pos"
+version = "1.0.0"
+description = "Commercial Saudi Retail Management & Point of Sale Desktop System"
+requires-python = ">=3.11"
+readme = "docs/INSTALLATION.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
