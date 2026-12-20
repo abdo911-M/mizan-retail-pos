@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages project site is served under /<repo-name>/
+    base: '/mizan-retail-pos/',
     plugins: [
       react(),
       tailwindcss(),
